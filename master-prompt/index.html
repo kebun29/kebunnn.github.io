@@ -1,0 +1,896 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Master Prompt Generator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #f4f1ea;
+        --panel: #fffdf8;
+        --panel-2: #ece7db;
+        --ink: #1d1a14;
+        --ink-soft: #5c5546;
+        --line: #d8d0bf;
+        --accent: #b4441c;
+        --accent-ink: #fff7ef;
+        --ok: #2e6b34;
+        --warn: #9a6a00;
+        --code-bg: #211d16;
+        --code-ink: #efe8d8;
+        --chip: #e7dfcd;
+        --shadow: 0 1px 2px rgba(29,26,20,.08), 0 8px 24px rgba(29,26,20,.07);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #16130e;
+          --panel: #201c15;
+          --panel-2: #2a251b;
+          --ink: #ece5d3;
+          --ink-soft: #a89d86;
+          --line: #3d372a;
+          --accent: #e0653a;
+          --accent-ink: #1c0f08;
+          --ok: #7cc184;
+          --warn: #e0b34e;
+          --code-bg: #100e0a;
+          --code-ink: #efe8d8;
+          --chip: #332d20;
+          --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "IBM Plex Sans", system-ui, sans-serif;
+        font-size: 16px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      .wrap { max-width: 1240px; margin: 0 auto; padding: 20px 16px 56px; }
+
+      header.intro { padding: 10px 2px 18px; border-bottom: 2px solid var(--ink); margin-bottom: 20px; }
+      header.intro h1 {
+        font-size: clamp(26px, 4.5vw, 40px);
+        line-height: 1.08; margin: 0 0 8px; font-weight: 700; letter-spacing: -0.01em;
+      }
+      header.intro p { margin: 0; color: var(--ink-soft); max-width: 62ch; }
+      header.intro p code { font-family: "IBM Plex Mono", monospace; font-size: .9em; background: var(--chip); padding: 1px 5px; border-radius: 4px; }
+
+      .grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+      @media (min-width: 960px) { .grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; } }
+
+      .panel {
+        background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+        box-shadow: var(--shadow); overflow: hidden;
+      }
+      .panel > .head {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel-2);
+      }
+      .panel > .head h2 { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; margin: 0; font-weight: 600; }
+      .panel > .body { padding: 16px; }
+
+      .drop {
+        border: 1.5px dashed var(--line); border-radius: 8px; padding: 18px 14px;
+        text-align: center; color: var(--ink-soft); cursor: pointer; margin-bottom: 12px;
+        transition: border-color .15s, background .15s;
+      }
+      .drop:hover, .drop.drag { border-color: var(--accent); background: var(--panel-2); color: var(--ink); }
+      .drop strong { color: var(--ink); display: block; font-size: 15px; }
+      .drop span { font-size: 13px; }
+      .drop input { display: none; }
+
+      label.f { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px; }
+      label.f:first-child { margin-top: 0; }
+      .hint { font-size: 12.5px; color: var(--ink-soft); font-weight: 400; }
+      textarea, input[type="text"] {
+        width: 100%; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 13px;
+        background: var(--bg); color: var(--ink); border: 1px solid var(--line);
+        border-radius: 8px; padding: 10px 12px; line-height: 1.55;
+      }
+      textarea:focus, input[type="text"]:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+      textarea#rules { min-height: 300px; resize: vertical; }
+      textarea#yaml { min-height: 110px; resize: vertical; }
+      details { margin-top: 14px; }
+      details summary { cursor: pointer; font-size: 13px; font-weight: 600; padding: 6px 0; }
+      .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+      .row.mt { margin-top: 16px; }
+
+      .btn {
+        appearance: none; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+        font: inherit; font-size: 14px; font-weight: 600; padding: 8px 16px; border-radius: 8px;
+        cursor: pointer; min-height: 40px;
+      }
+      .btn:hover { border-color: var(--ink-soft); }
+      .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-size: 15px; padding: 10px 22px; }
+      .btn.primary:hover { filter: brightness(1.07); }
+      .btn:disabled { opacity: .45; cursor: not-allowed; }
+      .btn.small { min-height: 36px; padding: 5px 12px; font-size: 13px; }
+
+      .stats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+      .stat {
+        font-family: "IBM Plex Mono", monospace; font-size: 12.5px; background: var(--chip);
+        border-radius: 999px; padding: 5px 11px; color: var(--ink);
+      }
+      .stat b { font-weight: 600; }
+      .stat.bad { background: transparent; border: 1px solid var(--warn); color: var(--warn); }
+      .stat.good { background: transparent; border: 1px solid var(--ok); color: var(--ok); }
+
+      .empty {
+        border: 1.5px dashed var(--line); border-radius: 8px; padding: 34px 18px;
+        text-align: center; color: var(--ink-soft);
+      }
+      .empty strong { color: var(--ink); display: block; margin-bottom: 4px; }
+
+      pre.out {
+        margin: 0; background: var(--code-bg); color: var(--code-ink); border-radius: 8px;
+        padding: 16px; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12.8px;
+        line-height: 1.6; white-space: pre-wrap; word-break: break-word; max-height: 72vh; overflow: auto;
+      }
+      .toast {
+        position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(16px);
+        background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 999px;
+        font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+        z-index: 50; max-width: 90vw; text-align: center;
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+      .panel.fetch { margin-bottom: 20px; }
+      .fstatus { font-size: 13.5px; margin: 12px 0 0; color: var(--ink-soft); }
+      .fstatus.ok { color: var(--ok); font-weight: 600; }
+      .fstatus.warn { color: var(--warn); font-weight: 600; }
+      .fstatus.bad { color: var(--accent); font-weight: 600; }
+      .cmdwrap { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 14px; }
+      .cmdwrap .hint { display: block; margin-bottom: 8px; }
+      pre.cmd {
+        margin: 0 0 12px; background: var(--code-bg); color: var(--code-ink); border-radius: 8px;
+        padding: 12px 14px; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 13px;
+        line-height: 1.55; white-space: pre-wrap; word-break: break-all;
+      }
+      .extlinks { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13.5px; }
+      .extlinks a { color: var(--accent); font-weight: 600; }
+      .err { color: var(--accent); font-size: 13.5px; font-weight: 600; margin-top: 10px; display: none; }
+      footer.note { margin-top: 26px; color: var(--ink-soft); font-size: 13px; max-width: 70ch; }
+      footer.note code { font-family: "IBM Plex Mono", monospace; font-size: .92em; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="intro">
+        <h1>Master Prompt Generator</h1>
+        <p>Masukin <code>RULES.txt</code> quest make.fun — alat ini ekstrak misi, kriteria juri <em>verbatim</em> urut, gate, disqualifier, dan aturan submit, lalu ngerangkainya jadi satu master prompt siap pakai. Semua proses jalan di browser lo, nggak ada yang dikirim ke server.</p>
+        <p style="margin-top:8px;">Males nyari file-nya? Pakai panel <strong>Ambil RULES</strong> di bawah: tempel slug atau link quest-nya. Halaman ini juga bisa dibuka pakai link <code>?slug=&lt;slug-quest&gt;</code> — slug-nya langsung keisi dan RULES-nya dicoba diambil otomatis.</p>
+      </header>
+
+      <!-- ============ AMBIL RULES ============ -->
+      <section class="panel fetch" aria-label="Ambil RULES dari slug">
+        <div class="head"><h2>Ambil RULES dari slug</h2><span class="hint">sumber kit: make.fun/c/&lt;slug&gt;/kit</span></div>
+        <div class="body">
+          <label class="f" for="linkIn">Slug quest atau link make.fun <span class="hint">(link halaman quest, link kit, atau link halaman ini yang ada ?slug=-nya — slug-nya gue ekstrak sendiri)</span></label>
+          <input type="text" id="linkIn" placeholder="mis. best-household-budget-site-20261126-1457 atau https://make.fun/c/<slug>" autocomplete="off" spellcheck="false" />
+          <div class="row mt">
+            <button class="btn primary" id="btnFetch" type="button">Ambil RULES</button>
+            <button class="btn" id="btnCmd" type="button">Salin perintah kit</button>
+            <button class="btn" id="btnSuffix" type="button">Salin ?slug=…</button>
+          </div>
+          <p class="fstatus" id="fetchStatus">Ketik slug, terus klik <em>Ambil RULES</em> — gue coba tarik RULES.txt-nya langsung dari make.fun. Slug yang lo ketik juga nempel di alamat halaman ini (<code>?slug=…</code>), jadi link di address bar tinggal lo kirim: siapa pun yang buka link itu, slug-nya udah keisi.</p>
+          <div class="cmdwrap" id="cmdWrap" style="display:none;">
+            <span class="hint">Cara pasti (terminal): perintah resmi dari CLI make.fun — kit-nya ke-download + ke-extract, isinya ada <code>RULES.txt</code> + <code>competition.yaml</code>. Jalanin, terus jatuhin dua file itu ke panel Input di bawah.</span>
+            <pre class="cmd" id="cmdBox"></pre>
+            <div class="extlinks" id="extLinks"></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="grid">
+        <!-- ============ INPUT ============ -->
+        <section class="panel" aria-label="Input">
+          <div class="head"><h2>1 · Input</h2><span class="hint" id="charCount">0 karakter</span></div>
+          <div class="body">
+            <div class="drop" id="drop" role="button" tabindex="0" aria-label="Upload file RULES.txt">
+              <strong>Jatuhin file RULES.txt di sini</strong>
+              <span>atau klik buat milih file .txt / .md dari perangkat lo</span>
+              <input type="file" id="fileRules" accept=".txt,.md,text/plain,text/markdown" />
+            </div>
+
+            <label class="f" for="rules">Isi RULES.txt</label>
+            <textarea id="rules" spellcheck="false" placeholder="Tempel isi RULES.txt di sini…"></textarea>
+
+            <label class="f" for="slug">Slug quest <span class="hint">(opsional — kalau kosong, ditebak dari nama file / competition.yaml / judul task)</span></label>
+            <input type="text" id="slug" placeholder="mis. best-household-budget-site-20261126-1457" autocomplete="off" />
+
+            <label class="f" for="yaml">competition.yaml <span class="hint">(opsional — buat prize, deadline &amp; submission rule)</span></label>
+            <div class="drop" id="dropYaml" role="button" tabindex="0" aria-label="Upload file competition.yaml">
+              <strong>Jatuhin competition.yaml di sini</strong>
+              <span>atau klik buat milih file .yaml / .yml</span>
+              <input type="file" id="fileYaml" accept=".yaml,.yml,text/yaml" />
+            </div>
+            <textarea id="yaml" spellcheck="false" placeholder="Tempel isi competition.yaml di sini…"></textarea>
+
+            <div class="row mt">
+              <button class="btn primary" id="btnGen" type="button">Generate Master Prompt</button>
+              <button class="btn" id="btnSample" type="button">Muat contoh</button>
+              <button class="btn" id="btnClear" type="button">Bersihkan</button>
+            </div>
+            <p class="err" id="err"></p>
+          </div>
+        </section>
+
+        <!-- ============ OUTPUT ============ -->
+        <section class="panel" aria-label="Output">
+          <div class="head">
+            <h2>2 · Master Prompt</h2>
+            <div class="row">
+              <button class="btn small" id="btnCopy" type="button" disabled>Salin</button>
+              <button class="btn small" id="btnDl" type="button" disabled>Unduh .md</button>
+            </div>
+          </div>
+          <div class="body">
+            <div class="stats" id="stats" style="display:none;"></div>
+            <div class="empty" id="empty">
+              <strong>Belum ada hasil</strong>
+              Tempel RULES.txt di panel kiri, terus klik <em>Generate Master Prompt</em>.
+            </div>
+            <pre class="out" id="out" style="display:none;"></pre>
+          </div>
+        </section>
+      </div>
+
+      <footer class="note">
+        Yang nggak ketemu di RULES.txt ditandain <code>[NOT FOUND IN RULES — fill in]</code> — isi manual, jangan dikarang. Catatan penting dari template-nya: master prompt ini brief buat builder; buat <code>run-record --prompt-file</code> tetap pakai kata-kata lo persis, bukan brief hasil generate ini.
+      </footer>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+    'use strict';
+    /* ================================================================
+       Parser di-port 1:1 dari ~/workspace/makefun/master-prompt.mjs
+       (CLI) supaya hasil web == hasil CLI.
+       ================================================================ */
+    var NOT_FOUND = '[NOT FOUND IN RULES — fill in]';
+
+    function sections(text) {
+      var lines = text.replace(/\r\n/g, '\n').split('\n');
+      var out = [];
+      var cur = null;
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i];
+        var m = line.match(/^##\s+(.+?)\s*$/);
+        if (m) { cur = { heading: m[1].trim(), body: [] }; out.push(cur); }
+        else if (cur) cur.body.push(line);
+      }
+      for (var j = 0; j < out.length; j++) out[j].body = out[j].body.join('\n').trim();
+      return out;
+    }
+    function findSection(secs, re) {
+      for (var i = 0; i < secs.length; i++) if (re.test(secs[i].heading)) return secs[i];
+      return null;
+    }
+    function cap(text, n, label) {
+      if (!text) return NOT_FOUND;
+      if (text.length <= n) return text;
+      return text.slice(0, n).trimEnd() + '\n[…truncated at ' + n + ' chars — see RULES.txt ' + label + ']';
+    }
+    function extractCriteria(judgeBody) {
+      if (!judgeBody) return [];
+      var lines = judgeBody.split('\n');
+      var start = -1, i;
+      for (i = 0; i < lines.length; i++) if (/rank by these criteria/i.test(lines[i])) { start = i; break; }
+      if (start === -1) {
+        start = -1;
+        for (i = 0; i < lines.length; i++) if (/^\s*\d+[.)]\s+\S/.test(lines[i])) { start = i; break; }
+        if (start === -1) return [];
+        start -= 1;
+      }
+      var criteria = [], current = null;
+      for (i = start + 1; i < lines.length; i++) {
+        var line = lines[i];
+        var m = line.match(/^\s*(\d+)[.)]\s+(.*\S)\s*$/);
+        if (m) {
+          if (current) criteria.push(current);
+          current = { n: parseInt(m[1], 10), text: m[2].trim() };
+          continue;
+        }
+        if (/^\s*$/.test(line)) { if (current) break; continue; }
+        if (current) current.text += ' ' + line.trim();
+      }
+      if (current) criteria.push(current);
+      return criteria.map(function (c, idx) { return { n: idx + 1, text: c.text }; });
+    }
+    function extractJudgeModel(judgeBody) {
+      if (!judgeBody) return NOT_FOUND;
+      var m = judgeBody.match(/house model[^.\n]*|z-ai\/[a-z0-9.\-]+[^.\n]*|reasoning effort[^.\n]*/i);
+      return m ? m[0].trim() : NOT_FOUND;
+    }
+    function extractDossierNote(dossierBody) {
+      if (!dossierBody) return NOT_FOUND;
+      var lines = dossierBody.split('\n').filter(function (l) { return /\S/.test(l); });
+      var picked = lines.filter(function (l) { return /1,?536|screenshot|outline/i.test(l); }).slice(0, 3);
+      return picked.length ? picked.join('\n') : cap(dossierBody, 600, '## The dossier');
+    }
+    function transcriptStatus(secs) {
+      var sec = findSection(secs, /transcript gate/i);
+      if (!sec) return { status: NOT_FOUND, note: '' };
+      var body = sec.body;
+      if (/not required|no transcript|without (a )?transcript|transcripts? (are )?not/i.test(body)) {
+        return { status: 'NOT required for this quest (per RULES.txt ## Transcript gate)', note: cap(body, 400, '## Transcript gate') };
+      }
+      return { status: 'REQUIRED (per RULES.txt ## Transcript gate) — submit with --recording, never --bundle/--transcript', note: cap(body, 400, '## Transcript gate') };
+    }
+    function simpleYaml(text) {
+      var out = { prize_total_usd: 0 };
+      var section = '', phaseKey = '', inBlockScalar = false;
+      var rawLines = text.split('\n');
+      for (var i = 0; i < rawLines.length; i++) {
+        var line = rawLines[i].replace(/\r$/, '');
+        if (/^\s*#/.test(line) || /^\s*$/.test(line)) continue;
+        if (inBlockScalar) {
+          if (/^\s/.test(line)) continue;
+          inBlockScalar = false;
+        }
+        var top = line.match(/^([A-Za-z_][A-Za-z0-9_-]*):\s*(.*)$/);
+        if (top) {
+          section = top[1]; phaseKey = '';
+          if (/[|>][-+]?\s*$/.test(top[2])) inBlockScalar = true;
+          continue;
+        }
+        var ind = line.match(/^  ([A-Za-z_][A-Za-z0-9_-]*):\s*(.+?)\s*$/);
+        if (ind) {
+          var k = ind[1], v = ind[2];
+          var val = v.replace(/^['"]|['"]$/g, '');
+          if (section === 'competition') out['competition.' + k] = val;
+          else if (section === 'submission_rule') out['submission_rule.' + k] = val;
+          else if (section === 'phases' && k === 'ends_at' && phaseKey) out['phases.' + phaseKey + '.ends_at'] = val;
+          if (/[|>][-+]?\s*$/.test(v)) inBlockScalar = true;
+          continue;
+        }
+        var item = line.match(/^  - ([A-Za-z_][A-Za-z0-9_-]*):\s*(.+?)\s*$/);
+        if (item) {
+          if (section === 'phases' && item[1] === 'key') phaseKey = item[2].replace(/^['"]|['"]$/g, '');
+          continue;
+        }
+        var deep = line.match(/^    ([A-Za-z_][A-Za-z0-9_-]*):\s*(.+?)\s*$/);
+        if (deep) {
+          var dk = deep[1], dv = deep[2].replace(/^['"]|['"]$/g, '');
+          if (section === 'phases' && dk === 'ends_at' && phaseKey) out['phases.' + phaseKey + '.ends_at'] = dv;
+          else if (section === 'prizes' && dk === 'amount_usd') out.prize_total_usd += parseFloat(dv) || 0;
+        }
+      }
+      return out;
+    }
+
+    function buildPrompt(d) {
+      var L = [];
+      function h(t) { L.push('', '## ' + t); }
+      L.push('# MASTER PROMPT — ' + d.slug);
+      L.push('');
+      L.push('Quest: ' + d.title);
+      L.push('Prize: ' + d.prize + ' | Deadline: ' + d.deadline + ' | Entry fee: ' + d.fee);
+      L.push('Source: RULES.txt (' + d.rulesSource + ')' + (d.hasYaml ? ' + competition.yaml (dari input web)' : ''));
+      L.push('');
+      L.push('> This brief is generated from the quest RULES.txt. Anything marked');
+      L.push('> [NOT FOUND IN RULES] was NOT in the file — fill it in by hand,');
+      L.push('> never guess. The judge criteria below are verbatim and in order:');
+      L.push('> they are the duel benchmark (first differing criterion decides).');
+      L.push('> NOTE on run-record: --prompt-file must contain the USER\'S exact');
+      L.push('> words (the order that started this quest), NOT this generated brief.');
+
+      h('1. Mission — what to build');
+      L.push(d.task);
+
+      h('2. Judge criteria — verbatim, in order (the duel benchmark)');
+      if (d.criteria.length) {
+        for (var i = 0; i < d.criteria.length; i++) L.push(d.criteria[i].n + '. ' + d.criteria[i].text);
+      } else {
+        L.push(NOT_FOUND + ' (no numbered criteria found after "Rank by these criteria")');
+      }
+      L.push('');
+      L.push('Judge model: ' + d.judgeModel);
+      L.push('Judging: pairwise, no ties. Each game is two calls (A/B then B/A).');
+      L.push('Margin 1 (by a hair) to 5 (overwhelmingly better). First differing');
+      L.push('criterion decides. A verdict, once given, is final and not re-asked.');
+
+      h('3. How the judge sees your entry');
+      L.push(d.dossier);
+      L.push('');
+      L.push('Consequence: the judge sees your entry mostly through its screenshots.');
+      L.push('Legibility at small size, real content (not placeholders), and');
+      L.push('screenshots that agree with the code decide more than story count.');
+
+      h('4. Validity gate — the entry must pass these to reach the judge');
+      L.push(d.gate);
+
+      h('5. Disqualifiers — read before you build');
+      L.push(d.disqualifiers);
+
+      h('6. Transcripts');
+      L.push(d.transcripts.status);
+      if (d.transcripts.note && d.transcripts.note !== NOT_FOUND) { L.push(''); L.push(d.transcripts.note); }
+      if (d.subRule) { L.push(''); L.push(d.subRule); }
+
+      h('7. House build rules (stable across quests — do not skip)');
+      L.push('- SKILL-FIRST: before building, find a matching skill in');
+      L.push('  ~/workspace/custom-skills/ (read its SKILL.md); else search GitHub,');
+      L.push('  clone to /tmp to inspect, install the best fit (copy static files');
+      L.push('  only, never run install scripts), then build with it. Record the');
+      L.push('  skill used in SCOREBOARD.md.');
+      L.push('- FREE only: no entry fees, no funding fee-bearing quests.');
+      L.push('- FRESH SESSION: build in a fresh post-open session. Rewrite the');
+      L.push('  entrypoint in that session itself (2+ write/edit messages, >=30%');
+      L.push('  authored — the check counts only sessions in the bundle). NEVER');
+      L.push('  copy v1 files into the new version; NEVER commit SEAL-NOTES.md,');
+      L.push('  SUBMISSION.md or system-prompt.txt.');
+      L.push('- RUN-RECORD: --prompt-file with the user\'s exact words +');
+      L.push('  --prompt-origin other. Stop the record watcher BEFORE record');
+      L.push('  --finish. Finisher model: ipnext/avocado-5.17-v2.');
+      L.push('- ITERATION: v1 build + submit. Iterate v2–v10 LOCALLY: each new');
+      L.push('  version duels the live entry on the RULES.txt criteria above');
+      L.push('  (first differing criterion decides, margin 1–5). A loser is');
+      L.push('  REBUILT (change the approach, not a repeat) until it wins before');
+      L.push('  the next version starts. SUBMIT ONLY if the version beats the');
+      L.push('  live entry locally. Quota max 3 submits per competition; the last');
+      L.push('  shot is HELD for the user\'s decision. Deadline <3h: submit the');
+      L.push('  current local best. Local duel wins do NOT predict blind finals —');
+      L.push('  report them as local.');
+      L.push('- DUELS ARE LOCAL by default (no GLM/judge API) unless the user asks');
+      L.push('  for GLM on a specific duel. Never use the Z.ai web-chat route.');
+      L.push('- Only real measured numbers count. Verify every submit live');
+      L.push('  (verify-submissions.mjs + API) and record submission ID + claim');
+      L.push('  in SCOREBOARD.md + known-competitions.json + lab SUBMISSION.md.');
+
+      h('8. Enter / submit flow (from RULES.txt)');
+      L.push(d.enter);
+
+      h('9. Deliverables');
+      L.push('- Entry repo (static web app, entrypoint main.ts) + screenshots');
+      L.push('- lab/<slug>-vN/SUBMISSION.md with submission ID, claim, check numbers');
+      L.push('- SCOREBOARD.md + known-competitions.json updated');
+      L.push('- Local duel report vs the live entry before any submit');
+      return L.join('\n') + '\n';
+    }
+
+    function generate(rulesText, yamlText, slugArg, rulesSource) {
+      var secs = sections(rulesText);
+      var yaml = yamlText && yamlText.trim() ? simpleYaml(yamlText) : {};
+
+      var judgeSec = findSection(secs, /^the judge$/i) || findSection(secs, /judge/i);
+      var taskSec = findSection(secs, /^the task$/i);
+      var gateSec = findSection(secs, /^the gate$/i);
+      var dossierSec = findSection(secs, /dossier/i);
+      var disqSec = findSection(secs, /disqualif/i);
+      var rewardsSec = findSection(secs, /rewards?/i);
+      var enterSec = findSection(secs, /^enter$/i) || findSection(secs, /submitting/i);
+
+      var slug = slugArg || yaml['competition.slug'] || yaml.slug || 'quest';
+      var title = yaml['competition.title'] || yaml.title ||
+        (taskSec ? (taskSec.body.split('\n').filter(function (l) { return /\S/.test(l); })[0] || NOT_FOUND) : NOT_FOUND);
+      var deadline = yaml['phases.dev.ends_at'] || yaml.deadline || yaml.ends_at || yaml.endsAt || NOT_FOUND;
+      var prize = yaml.prize_total_usd > 0 ? '$' + yaml.prize_total_usd + ' total (from competition.yaml prizes)'
+        : (yaml.prize || yaml.prize_pool || (rewardsSec ? cap(rewardsSec.body, 300, '## Rewards') : NOT_FOUND));
+      var fee = yaml.entry_fee || yaml.fee || 'FREE (verify in competition.yaml)';
+      var subRule = yaml['submission_rule.rule']
+        ? 'Submission rule (competition.yaml): ' + yaml['submission_rule.rule'] + ', max ' + (yaml['submission_rule.max_per_day'] || '?') + ' /day, ' + (yaml['submission_rule.max_total'] || '?') + ' total, transcripts_required: ' + (yaml['submission_rule.transcripts_required'] || '?')
+        : null;
+
+      var data = {
+        slug: slug, title: title, prize: prize, deadline: deadline, fee: fee,
+        rulesSource: rulesSource, hasYaml: !!(yamlText && yamlText.trim()), subRule: subRule,
+        task: taskSec ? cap(taskSec.body, 2500, '## The task') : NOT_FOUND,
+        criteria: extractCriteria(judgeSec ? judgeSec.body : ''),
+        judgeModel: extractJudgeModel(judgeSec ? judgeSec.body : ''),
+        dossier: extractDossierNote(dossierSec ? dossierSec.body : ''),
+        gate: gateSec ? cap(gateSec.body, 1200, '## The gate') : NOT_FOUND,
+        disqualifiers: disqSec ? cap(disqSec.body, 1000, '## Disqualification') : NOT_FOUND,
+        transcripts: transcriptStatus(secs),
+        enter: enterSec ? cap(enterSec.body, 800, '## Enter') : NOT_FOUND
+      };
+      return { prompt: buildPrompt(data), data: data, sectionCount: secs.length };
+    }
+
+    /* ================= UI wiring ================= */
+    var $ = function (id) { return document.getElementById(id); };
+    var rulesEl = $('rules'), yamlEl = $('yaml'), slugEl = $('slug');
+    var outEl = $('out'), emptyEl = $('empty'), statsEl = $('stats'), errEl = $('err');
+    var btnCopy = $('btnCopy'), btnDl = $('btnDl');
+    var lastPrompt = '', lastSlug = 'quest', rulesFileName = '';
+
+    function toast(msg) {
+      var t = $('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._h);
+      t._h = setTimeout(function () { t.classList.remove('show'); }, 2400);
+    }
+    function updateCount() {
+      $('charCount').textContent = rulesEl.value.length.toLocaleString('id-ID') + ' karakter';
+    }
+    rulesEl.addEventListener('input', updateCount);
+
+    function wireDrop(dropId, inputId, target, isYaml) {
+      var drop = $(dropId), input = $(inputId);
+      drop.addEventListener('click', function () { input.click(); });
+      drop.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
+      ['dragenter', 'dragover'].forEach(function (ev) {
+        drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('drag'); });
+      });
+      ['dragleave', 'drop'].forEach(function (ev) {
+        drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('drag'); });
+      });
+      drop.addEventListener('drop', function (e) {
+        var f = e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) readFile(f, target, isYaml);
+      });
+      input.addEventListener('change', function () {
+        if (input.files && input.files[0]) readFile(input.files[0], target, isYaml);
+        input.value = '';
+      });
+    }
+    function readFile(f, target, isYaml) {
+      var r = new FileReader();
+      r.onload = function () {
+        target.value = String(r.result || '');
+        if (!isYaml) {
+          rulesFileName = f.name;
+          updateCount();
+          if (!slugEl.value.trim()) {
+            var guess = f.name.replace(/\.[^.]+$/, '').replace(/-?rules$/i, '').trim();
+            if (guess && !/^rules$/i.test(guess)) slugEl.value = guess;
+          }
+        } else {
+          /* yaml dimuat */
+        }
+        toast('File dimuat: ' + f.name);
+      };
+      r.onerror = function () { toast('Gagal baca file ' + f.name); };
+      r.readAsText(f);
+    }
+    wireDrop('drop', 'fileRules', rulesEl, false);
+    wireDrop('dropYaml', 'fileYaml', yamlEl, true);
+
+    $('btnGen').addEventListener('click', function () {
+      var text = rulesEl.value;
+      errEl.style.display = 'none';
+      if (!text.trim()) {
+        errEl.textContent = 'RULES.txt masih kosong — tempel isinya atau upload file-nya dulu.';
+        errEl.style.display = 'block';
+        rulesEl.focus();
+        return;
+      }
+      if (!/^##\s+/m.test(text)) {
+        errEl.textContent = 'Nggak ketemu heading "## …" di teks ini. RULES.txt quest biasanya punya section ## The task, ## The judge, ## The gate, dst. Tetap gue generate, tapi banyak bagian bakal [NOT FOUND IN RULES].';
+        errEl.style.display = 'block';
+      }
+      var slugArg = slugEl.value.trim();
+      var src = rulesFileName ? ('file: ' + rulesFileName) : 'ditempel di web';
+      var res = generate(text, yamlEl.value, slugArg, src);
+      lastPrompt = res.prompt;
+      lastSlug = res.data.slug;
+      outEl.textContent = lastPrompt;
+      outEl.style.display = 'block';
+      emptyEl.style.display = 'none';
+      btnCopy.disabled = false;
+      btnDl.disabled = false;
+
+      var gaps = (lastPrompt.match(/\[NOT FOUND IN RULES/g) || []).length;
+      var lineCount = lastPrompt.split('\n').length;
+      var chips = '';
+      chips += '<span class="stat">slug <b>' + escapeHtml(lastSlug) + '</b></span>';
+      chips += '<span class="stat">kriteria juri <b>' + res.data.criteria.length + '</b></span>';
+      chips += '<span class="stat">section <b>' + res.sectionCount + '</b></span>';
+      chips += '<span class="stat"><b>' + lineCount + '</b> baris</span>';
+      if (gaps > 0) chips += '<span class="stat bad">' + gaps + '× [NOT FOUND IN RULES]</span>';
+      else chips += '<span class="stat good">0 gap — semua section ketemu</span>';
+      statsEl.innerHTML = chips;
+      statsEl.style.display = 'flex';
+      toast('Master prompt jadi — ' + lineCount + ' baris, ' + res.data.criteria.length + ' kriteria.');
+      if (window.innerWidth < 960) outEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    btnCopy.addEventListener('click', function () {
+      if (!lastPrompt) return;
+      function done() { toast('Master prompt tersalin ke clipboard.'); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lastPrompt).then(done, function () { fallbackCopy(); done(); });
+      } else { fallbackCopy(); done(); }
+    });
+    function fallbackCopy() {
+      var ta = document.createElement('textarea');
+      ta.value = lastPrompt;
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    btnDl.addEventListener('click', function () {
+      if (!lastPrompt) return;
+      var blob = new Blob([lastPrompt], { type: 'text/markdown;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = lastSlug + '-MASTER-PROMPT.md';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      toast('Keunduh: ' + lastSlug + '-MASTER-PROMPT.md');
+    });
+
+    $('btnClear').addEventListener('click', function () {
+      rulesEl.value = ''; yamlEl.value = ''; slugEl.value = '';
+      rulesFileName = ''; lastPrompt = '';
+      outEl.textContent = ''; outEl.style.display = 'none';
+      emptyEl.style.display = 'block';
+      statsEl.style.display = 'none'; statsEl.innerHTML = '';
+      errEl.style.display = 'none';
+      btnCopy.disabled = true; btnDl.disabled = true;
+      updateCount();
+      rulesEl.focus();
+    });
+
+    var SAMPLE = [
+      '# Sample Quest — Demo Rules',
+      '',
+      '## The task',
+      'Build the best two-player fighting game that runs in a browser.',
+      'Static web app, entrypoint main.ts. Two fighters on one keyboard,',
+      'best-of-three rounds, one special move per fighter.',
+      '',
+      '## The judge',
+      'Entries are judged pairwise by the house model z-ai/glm-5.3-flash',
+      'with reasoning effort low. Rank by these criteria, in order:',
+      '1. Combat feel — hits must land with weight: hit-stop, knockback,',
+      '   and readable impact on every connect.',
+      '2. Roster & moves — at least 4 fighters with distinct movesets.',
+      '3. Legibility — HP, timer and round state readable at a glance,',
+      '   even at small screenshot size.',
+      '4. Completeness — menu, fight, and match-end flow all work.',
+      '5. Originality — a twist that is yours, not a clone.',
+      '',
+      '## The dossier',
+      'The judge sees an outline of your repo plus screenshots capped at',
+      '1,536 px on the long edge. Screenshots carry the verdict.',
+      '',
+      '## The gate',
+      'The entry must load without console errors, start a match from the',
+      'menu, and finish a full best-of-three without freezing.',
+      '',
+      '## Disqualification',
+      'Copied assets, placeholder fighters, or a menu that never starts a',
+      'match disqualify the entry.',
+      '',
+      '## Transcript gate',
+      'A transcript is required for this quest: submit with --recording.',
+      '',
+      '## Rewards',
+      'Prize pool paid to the top entries at the final.',
+      '',
+      '## Enter',
+      'Run makefun enter, build in a fresh session, then submit with the',
+      'quest CLI before the deadline.'
+    ].join('\n');
+
+    $('btnSample').addEventListener('click', function () {
+      rulesEl.value = SAMPLE;
+      rulesFileName = '';
+      if (!slugEl.value.trim()) slugEl.value = 'sample-fighting-quest';
+      updateCount();
+      toast('Contoh RULES.txt dimuat — klik Generate.');
+    });
+
+    /* ================= Ambil RULES dari slug / link =================
+       Sumber resmi (dari CLI make.fun, cli/makefun.mjs):
+         kit:  curl -sSL "https://make.fun/c/<slug>/kit" | tar xz
+         API:  GET https://make.fun/api/competitions/<slug>
+               GET https://make.fun/api/competitions/<slug>/requirements
+       Browser nyoba narik API-nya langsung; kalau ke-block (CORS /
+       butuh API key), jatuhnya ke perintah kit di atas — nggak ada
+       RULES karangan di jalur mana pun. */
+    var linkEl = $('linkIn'), fetchStatusEl = $('fetchStatus');
+    var cmdWrapEl = $('cmdWrap'), cmdBoxEl = $('cmdBox'), extLinksEl = $('extLinks');
+    var currentSlug = '';
+
+    function extractSlug(raw) {
+      if (!raw) return '';
+      var s = String(raw).trim();
+      var m = s.match(/make\.fun\/c\/([a-z0-9][a-z0-9\-]*)/i);
+      if (m) return m[1].toLowerCase();
+      m = s.match(/[?&](?:slug|quest|c)=([a-z0-9][a-z0-9\-]*)/i);
+      if (m) return m[1].toLowerCase();
+      if (/\/s\/[0-9a-f\-]{8,}/i.test(s)) return '__SUBMISSION__';
+      if (/^[a-z0-9][a-z0-9\-]{2,}$/i.test(s)) return s.toLowerCase();
+      return '';
+    }
+    function kitCmd(slug) {
+      return 'curl -sSL "https://make.fun/c/' + slug + '/kit" | tar xz';
+    }
+    function setFetchStatus(msg, cls) {
+      fetchStatusEl.innerHTML = msg;
+      fetchStatusEl.className = 'fstatus' + (cls ? ' ' + cls : '');
+    }
+    function syncUrl(slug) {
+      try {
+        var target = slug ? (window.location.pathname + '?slug=' + encodeURIComponent(slug)) : window.location.pathname;
+        if (window.location.search !== (slug ? '?slug=' + encodeURIComponent(slug) : '')) {
+          window.history.replaceState(null, '', target);
+        }
+      } catch (e) { /* iframe sandbox: abaikan, fungsi lain tetap jalan */ }
+    }
+    function showKitFallback(slug) {
+      cmdBoxEl.textContent = kitCmd(slug);
+      extLinksEl.innerHTML =
+        '<a href="https://make.fun/c/' + encodeURIComponent(slug) + '/kit" target="_blank" rel="noopener">Download kit (.tar.gz)</a>' +
+        '<a href="https://make.fun/c/' + encodeURIComponent(slug) + '" target="_blank" rel="noopener">Halaman quest di make.fun</a>';
+      cmdWrapEl.style.display = 'block';
+    }
+    function setSlug(slug, fromLink) {
+      currentSlug = slug || '';
+      if (slug) {
+        slugEl.value = slug;
+        if (!fromLink) linkEl.value = slug;
+        showKitFallback(slug);
+      }
+      syncUrl(currentSlug);
+    }
+    function deepFindRules(obj, depth) {
+      if (obj == null || depth > 6) return '';
+      if (typeof obj === 'string') {
+        return (obj.indexOf('## The task') !== -1 && obj.length > 500) ? obj : '';
+      }
+      if (typeof obj === 'object') {
+        var keys = Object.keys(obj);
+        var prio = ['rules', 'rulesNote', 'rules_text', 'rulesText', 'description'];
+        keys.sort(function (a, b) {
+          var pa = prio.indexOf(a), pb = prio.indexOf(b);
+          return (pa === -1 ? 99 : pa) - (pb === -1 ? 99 : pb);
+        });
+        for (var i = 0; i < keys.length; i++) {
+          var r = deepFindRules(obj[keys[i]], depth + 1);
+          if (r) return r;
+        }
+      }
+      return '';
+    }
+    function fetchJson(url) {
+      var ctl = ('AbortController' in window) ? new AbortController() : null;
+      var timer = ctl ? setTimeout(function () { ctl.abort(); }, 12000) : null;
+      var opts = { headers: { 'Accept': 'application/json' } };
+      if (ctl) opts.signal = ctl.signal;
+      return fetch(url, opts).then(function (r) {
+        if (timer) clearTimeout(timer);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      }, function (e) { if (timer) clearTimeout(timer); throw e; });
+    }
+    function applyFetchedRules(text, slug) {
+      rulesEl.value = text;
+      rulesFileName = '';
+      updateCount();
+      setFetchStatus('RULES buat <b>' + escapeHtml(slug) + '</b> ketarik langsung dari make.fun (' + text.length.toLocaleString('id-ID') + ' karakter) — master prompt-nya gue generate sekalian.', 'ok');
+      toast('RULES ketarik — generate master prompt…');
+      $('btnGen').click();
+    }
+    function fetchRules(slug) {
+      setFetchStatus('Lagi ngambil RULES buat <b>' + escapeHtml(slug) + '</b> dari make.fun…');
+      var base = 'https://make.fun/api/competitions/' + encodeURIComponent(slug);
+      return fetchJson(base).then(function (j) { return deepFindRules(j, 0); })
+        .then(function (found) {
+          if (found) return found;
+          return fetchJson(base + '/requirements').then(function (j) { return deepFindRules(j, 0); });
+        })
+        .then(function (found) {
+          if (found) { applyFetchedRules(found, slug); return; }
+          setFetchStatus('API make.fun kebuka, tapi teks RULES lengkapnya nggak ada di jawabannya. Ambil kit-nya pakai perintah di bawah — di dalamnya ada RULES.txt + competition.yaml, tinggal jatuhin ke panel Input.', 'warn');
+          showKitFallback(slug);
+        })
+        .catch(function () {
+          setFetchStatus('Browser nggak bisa narik RULES langsung dari make.fun (biasanya ke-block CORS atau butuh API key) — itu batas browser, bukan slug lo yang salah. Cara pastinya perintah kit di bawah: jalanin di terminal, terus jatuhin RULES.txt + competition.yaml hasil extract-nya ke panel Input.', 'warn');
+          showKitFallback(slug);
+        });
+    }
+    function startFetch(fromAuto) {
+      var slug = extractSlug(linkEl.value) || extractSlug(slugEl.value);
+      if (slug === '__SUBMISSION__') {
+        setFetchStatus('Itu link submission (<code>/s/…</code>), bukan link quest — dari situ slug-nya nggak bisa diambil. Pakai slug quest-nya langsung, atau link halamannya: <code>https://make.fun/c/&lt;slug&gt;</code>.', 'bad');
+        return;
+      }
+      if (!slug) {
+        setFetchStatus('Belum ada slug yang kebaca. Tempel slug quest-nya (mis. <code>best-household-budget-site-20261126-1457</code>) atau link <code>https://make.fun/c/&lt;slug&gt;</code>.', 'bad');
+        linkEl.focus();
+        return;
+      }
+      linkEl.value = slug;
+      setSlug(slug, true);
+      fetchRules(slug);
+    }
+
+    $('btnFetch').addEventListener('click', function () { startFetch(false); });
+    linkEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); startFetch(false); } });
+    linkEl.addEventListener('input', function () {
+      var slug = extractSlug(linkEl.value);
+      if (slug && slug !== '__SUBMISSION__') setSlug(slug, true);
+    });
+    linkEl.addEventListener('paste', function () {
+      setTimeout(function () {
+        var slug = extractSlug(linkEl.value);
+        if (slug && slug !== '__SUBMISSION__') { linkEl.value = slug; setSlug(slug, true); }
+      }, 0);
+    });
+    slugEl.addEventListener('input', function () {
+      var slug = extractSlug(slugEl.value);
+      if (slug && slug !== '__SUBMISSION__' && slug !== currentSlug) {
+        currentSlug = slug;
+        linkEl.value = slug;
+        showKitFallback(slug);
+        syncUrl(slug);
+      }
+    });
+    $('btnCmd').addEventListener('click', function () {
+      var slug = extractSlug(linkEl.value) || extractSlug(slugEl.value);
+      if (!slug || slug === '__SUBMISSION__') { setFetchStatus('Isi slug-nya dulu, baru perintah kit-nya bisa gue susun.', 'bad'); linkEl.focus(); return; }
+      setSlug(slug, true); linkEl.value = slug;
+      var cmd = kitCmd(slug);
+      function done() { toast('Perintah kit tersalin — jalanin di terminal.'); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(cmd).then(done, function () { toast(cmd); });
+      } else { toast(cmd); }
+    });
+    $('btnSuffix').addEventListener('click', function () {
+      var slug = extractSlug(linkEl.value) || extractSlug(slugEl.value);
+      if (!slug || slug === '__SUBMISSION__') { setFetchStatus('Isi slug-nya dulu, baru akhiran ?slug=-nya bisa gue susun.', 'bad'); linkEl.focus(); return; }
+      setSlug(slug, true); linkEl.value = slug;
+      var suffix = '?slug=' + slug;
+      function done() { toast('Tersalin: ' + suffix + ' — tempel di belakang alamat halaman ini.'); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(suffix).then(done, function () { toast(suffix); });
+      } else { toast(suffix); }
+    });
+    $('btnClear').addEventListener('click', function () {
+      linkEl.value = ''; currentSlug = '';
+      cmdWrapEl.style.display = 'none'; cmdBoxEl.textContent = ''; extLinksEl.innerHTML = '';
+      setFetchStatus('Ketik slug, terus klik <em>Ambil RULES</em> — gue coba tarik RULES.txt-nya langsung dari make.fun. Slug yang lo ketik juga nempel di alamat halaman ini (<code>?slug=…</code>), jadi link di address bar tinggal lo kirim: siapa pun yang buka link itu, slug-nya udah keisi.');
+      syncUrl('');
+    });
+
+    /* Deep link: ?slug= / ?quest= / ?c= / ?url= / ?link= / #<slug> */
+    (function initFromLink() {
+      var slug = '';
+      try {
+        var q = new URLSearchParams(window.location.search);
+        slug = q.get('slug') || q.get('quest') || q.get('c') || '';
+        var link = q.get('url') || q.get('link') || '';
+        if (!slug && link) slug = extractSlug(link);
+        if (!slug && window.location.hash && window.location.hash.length > 3) {
+          slug = extractSlug(decodeURIComponent(window.location.hash.slice(1)));
+        }
+      } catch (e) { slug = ''; }
+      if (slug && slug !== '__SUBMISSION__') {
+        linkEl.value = slug;
+        setSlug(slug, true);
+        setFetchStatus('Slug dari link: <b>' + escapeHtml(slug) + '</b> — lagi gue ambilin RULES-nya…');
+        fetchRules(slug);
+      }
+    })();
+
+    updateCount();
+    </script>
+  </body>
+</html>
